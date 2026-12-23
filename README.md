@@ -1,49 +1,49 @@
-ClipGoat: Video Hikaye Oluşturucu
-ClipGoat, mevcut bir arka plan videosu üzerine metin tabanlı hikayeler ekleyerek otomatik olarak yeni videolar oluşturan bir Python aracıdır. Proje, bir grafik kullanıcı arayüzü (GUI) ve video işleme için güçlü bir arka uç (backend) içerir. Kullanıcılar, arka plan videosunu seçebilir, hikaye metnini girebilir ve yazı tipi boyutu, rengi, kutu rengi ve opaklığı gibi çeşitli ayarları özelleştirebilir.
+# Fast Clip Maker
 
-Temel Özellikler
-Kullanıcı Dostu Arayüz: Proje, tkinter kütüphanesi kullanılarak geliştirilmiş basit ve sezgisel bir GUI'ye sahiptir. Bu arayüz, arka plan videosu ve hikaye metni girişini kolaylaştırır.
+Bir arka plan videosunun üzerine hikaye metnini yazan ve metni Türkçe seslendiren masaüstü aracı. Videoyu seçip metni girersiniz; program sesi üretir, videoyu sesin süresine uydurur, altyazıyı ekler ve MP4 olarak kaydeder.
 
-Özelleştirilebilir Ayarlar: Kullanıcılar;
+Fikir, aynı işi yapan Clipgoat adlı web sitesinden geldi; dosya adlarındaki `clipgoat` da oradan kalma. Bu proje o siteyle bağlantılı değildir.
 
-Yazı tipi boyutunu ve rengini
+## Kurulum
 
-Metin kutusunun rengini ve şeffaflığını
+Python 3.10 veya üstü ve tkinter gerekir. Linux'ta tkinter ayrı bir paket olabilir (Debian/Ubuntu: `python3-tk`, Arch: `tk`).
 
-Altyazı konumunu (alt, üst, orta)
+```
+pip install -r requirements.txt
+```
 
-Metin okuma (TTS) hızını ve ses cinsiyetini (kadın, erkek) ayarlayabilir.
+ffmpeg'i ayrıca kurmanız genellikle gerekmez; MoviePy'nin kullandığı `imageio-ffmpeg` paketi yaygın sistemler için kendi kopyasıyla gelir.
 
-Otomatik Video Oluşturma: create_story_video fonksiyonu, arka plan videosunu, hikaye metnini ve ayarları alarak tüm video oluşturma sürecini otomatikleştirir.
+## Kullanım
 
-TTS Entegrasyonu: Proje, metinden sese dönüştürme (TTS) işlemi için edge_tts kütüphanesini kullanır. TTS hız ayarı, potansiyel hataları önlemek için backend'de devre dışı bırakılmıştır.
-
-Video ve Ses İşleme: moviepy kütüphanesi, ses ve altyazı kliplerini arka plan videosuyla birleştirmek için kullanılır. Bu, nihai video dosyasının oluşturulmasını sağlar.
-
-Kurulum
-Projenin çalışması için gerekli olan kütüphaneleri yüklemeniz gerekmektedir:
-
-moviepy
-
-edge_tts (backend dosyasında bahsedilen kütüphane)
-
-Bu kütüphaneleri pip ile yükleyebilirsiniz:
-
-pip install moviepy edge-tts
-
-Ayrıca, moviepy ffmpeg'in yüklü olmasını gerektirir. ffmpeg'i resmi web sitesinden indirip sistem PATH'inize eklemeniz gerekmektedir.
-
-Kullanım
-clipgoat_local_gui.py dosyasını çalıştırın.
-
+```
 python clipgoat_local_gui.py
+```
 
-GUI'de bir arka plan videosu (.mp4, .mov, .avi, .mkv gibi formatlarda) seçin.
+1. Arka plan videosunu seçin (mp4, mov, avi, mkv).
+2. Hikaye metnini yazın.
+3. Ayarları değiştirin ve "Videoyu Oluştur" düğmesine basın.
 
-"Hikaye Metni" kutusuna videonuzda görünmesini ve seslendirilmesini istediğiniz metni yazın.
+Çıktı, seçilen videonun klasörüne `<video adı>_story.mp4` olarak yazılır. Aynı adda dosya varsa üzerine yazılır.
 
-İstediğiniz ayarları düzenleyin.
+## Ayarlar
 
-"Videoyu Oluştur" düğmesine tıklayın.
+| Ayar | Açıklama |
+| --- | --- |
+| Yazı tipi boyutu, yazı rengi | Altyazı görünümü |
+| Kutu rengi, kutu şeffaflığı | 0 görünmez kutu, 1 tam dolu kutu |
+| Altyazı konumu | `bottom`, `top`, `center` |
+| TTS hızı | 100–300; 180 normal hızdır |
+| TTS sesi | `female` (tr-TR-EmelNeural), `male` (tr-TR-AhmetNeural) |
 
-Video oluşturulduktan sonra, çıktı dosyası orijinal video dosyasının bulunduğu klasörde video_adi_story.mp4 adıyla kaydedilecektir.
+## Dosyalar
+
+- `clipgoat_local_gui.py`: tkinter arayüzü
+- `clipgoat_backend.py`: seslendirme, ses ekleme ve altyazı adımları. Arayüzsüz kullanım için `create_story_video(video_yolu, metin, ...)` çağrılabilir.
+
+## Sınırlar
+
+- Seslendirme internet ister: `edge-tts`, metni Microsoft'un çevrimiçi ses servisine gönderir. Gizli metinlerle kullanmayın.
+- Metnin tamamı video boyunca tek blok halinde durur; konuşmayla eş zamanlı akmaz. Uzun metin ekrana sığmaz, yazı boyutunu küçültün ya da metni bölün.
+- Arka plan videosunun kendi sesi kaldırılır. Video sesten uzunsa kesilir, kısaysa başa sarılır.
+- Altyazı için sistemde Arial, DejaVu Sans, Liberation Sans veya Noto Sans yazı tiplerinden biri bulunmalıdır.
