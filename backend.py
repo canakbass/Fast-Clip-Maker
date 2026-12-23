@@ -1,4 +1,4 @@
-# clipgoat_backend.py dosyası
+# backend.py dosyası
 
 import tempfile
 import os

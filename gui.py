@@ -1,16 +1,16 @@
-# clipgoat_local_gui.py dosyası
+# gui.py dosyası
 
 import tkinter as tk
 from tkinter import ttk, filedialog, scrolledtext, messagebox, colorchooser
 import os
 import threading
-# clipgoat_backend.py dosyasından create_story_video fonksiyonunu import ediyoruz
-from clipgoat_backend import create_story_video 
+# backend.py dosyasından create_story_video fonksiyonunu import ediyoruz
+from backend import create_story_video 
 
-class ClipGoatLocalGUI(tk.Tk):
+class FastClipMakerGUI(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("ClipGoat Local - Video Story Maker")
+        self.title("Fast Clip Maker")
         self.geometry("700x650") 
         self.configure(bg="#f5f5f5")
 
@@ -155,5 +155,5 @@ class ClipGoatLocalGUI(tk.Tk):
                             widget.config(state=tk.NORMAL)
 
 if __name__ == "__main__":
-    app = ClipGoatLocalGUI()
+    app = FastClipMakerGUI()
     app.mainloop()
