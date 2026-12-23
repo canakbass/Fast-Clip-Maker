@@ -6,10 +6,11 @@ import asyncio
 import time
 
 import edge_tts
-from PIL import ImageColor
+from PIL import ImageColor, ImageFont
 from moviepy import VideoFileClip, AudioFileClip, CompositeVideoClip, TextClip, vfx
 
 NORMAL_TTS_RATE = 180  # Arayüzdeki varsayılan hız; edge_tts'in normal hızına (+0%) karşılık gelir
+SUBTITLE_FONTS = ('arial.ttf', 'Arial.ttf', 'DejaVuSans.ttf', 'LiberationSans-Regular.ttf', 'NotoSans-Regular.ttf')
 
 
 def tts_to_audio(text, out_path, rate=NORMAL_TTS_RATE, voice_gender='female'):
@@ -65,6 +66,34 @@ def add_audio_to_video(video_path, audio_path, out_path):
             final_video_clip.close() 
     
 
+def find_font():
+    """Türkçe harfleri içeren bir sistem yazı tipi bulur (MoviePy'nin varsayılanında ş, ğ, ı, ü yok)."""
+    for name in SUBTITLE_FONTS:
+        try:
+            ImageFont.truetype(name)
+            return name
+        except OSError:
+            continue
+    raise RuntimeError("Altyazı için uygun yazı tipi bulunamadı. Şunlardan birini kurun: " + ", ".join(SUBTITLE_FONTS))
+
+
+def wrap_text(text, font_name, font_size, max_width):
+    """Metni kelime sınırlarından satırlara böler; metindeki satır sonlarını korur."""
+    font = ImageFont.truetype(font_name, font_size)
+    lines = []
+    for paragraph in text.splitlines():
+        line = ''
+        for word in paragraph.split():
+            candidate = f"{line} {word}".strip()
+            if line and font.getlength(candidate) > max_width:
+                lines.append(line)
+                line = word
+            else:
+                line = candidate
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def add_subtitles_to_video(video_path, text, out_path, font_size=32, font_color='white', box_color='black', box_opacity=0.6, position='bottom'):
     video_clip = None 
     txt_clip = None   
@@ -74,8 +103,12 @@ def add_subtitles_to_video(video_path, text, out_path, font_size=32, font_color=
         duration = video_clip.duration
         
         box_rgba = ImageColor.getrgb(box_color)[:3] + (round(255 * box_opacity),)
-        txt_clip = TextClip(text=text, font_size=font_size, color=font_color, bg_color=box_rgba,
-                            size=(int(video_clip.w * 0.9), None),
+        box_width = int(video_clip.w * 0.9)
+        font = find_font()
+        # Kenarlardan birer karakter payı bırakarak kaydır
+        wrapped_text = wrap_text(text, font, font_size, box_width - 2 * font_size)
+        txt_clip = TextClip(font=font, text=wrapped_text, font_size=font_size, color=font_color, bg_color=box_rgba,
+                            size=(box_width, None),
                             method='caption',
                             text_align='center',
                             stroke_color='black',
