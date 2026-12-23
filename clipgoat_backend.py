@@ -2,25 +2,23 @@
 
 import tempfile
 import os
-import subprocess
 import asyncio
-from moviepy import VideoFileClip, AudioFileClip, CompositeVideoClip, TextClip
 import time
-import sys
-print(sys.executable)
-def tts_to_wav(text, out_path, rate=180, voice_gender='female'): # 'rate' parametresi hala alınıyor ama kullanılmıyor
+
+import edge_tts
+from PIL import ImageColor
+from moviepy import VideoFileClip, AudioFileClip, CompositeVideoClip, TextClip, vfx
+
+NORMAL_TTS_RATE = 180  # Arayüzdeki varsayılan hız; edge_tts'in normal hızına (+0%) karşılık gelir
+
+
+def tts_to_audio(text, out_path, rate=NORMAL_TTS_RATE, voice_gender='female'):
     voice = 'tr-TR-AhmetNeural' if voice_gender == 'male' else 'tr-TR-EmelNeural'
-    
-    # Hız ayarını tamamen devre dışı bırakıyoruz.
-    # edge_tts kütüphanesi kendi varsayılan hızını kullanacaktır.
-    # Bu, "Invalid rate" hatasından kesin olarak kurtulmanın en doğrudan yoludur.
-    
-    # Debug çıktısı için istersen yorum satırından çıkarabilirsin:
-    # print(f"DEBUG: TTS Hızı ayarı devre dışı bırakıldı. Ses {voice} kullanılarak sentezleniyor.")
+    # edge_tts hızı "+10%" / "-20%" biçiminde, işaretli yüzde olarak ister
+    rate_percent = f"{round((rate / NORMAL_TTS_RATE - 1) * 100):+d}%"
 
     async def gen():
-        # 'rate' parametresi 'Communicate' fonksiyonundan kaldırıldı.
-        communicate = edge_tts.Communicate(text, voice=voice) 
+        communicate = edge_tts.Communicate(text, voice=voice, rate=rate_percent)
         await communicate.save(out_path)
     
     # asyncio.run() çağrısının ana thread'i bloklamaması için dikkatli olunmalı.
@@ -50,9 +48,12 @@ def add_audio_to_video(video_path, audio_path, out_path):
         audio_clip = AudioFileClip(audio_path)
         
         if video_clip.duration > audio_clip.duration:
-            video_clip = video_clip.subclip(0, audio_clip.duration)
+            video_clip = video_clip.subclipped(0, audio_clip.duration)
+        elif video_clip.duration < audio_clip.duration:
+            # Arka plan sesten kısaysa ses bitene kadar başa sar
+            video_clip = video_clip.with_effects([vfx.Loop(duration=audio_clip.duration)])
 
-        final_video_clip = video_clip.set_audio(audio_clip)
+        final_video_clip = video_clip.with_audio(audio_clip)
         final_video_clip.write_videofile(out_path, codec='libx264', audio_codec='aac', fps=video_clip.fps)
         return out_path
     finally:
@@ -72,17 +73,18 @@ def add_subtitles_to_video(video_path, text, out_path, font_size=32, font_color=
         video_clip = VideoFileClip(video_path)
         duration = video_clip.duration
         
-        txt_clip = TextClip(text, fontsize=font_size, color=font_color, bg_color=box_color, 
-                            size=(video_clip.w * 0.9, None), 
-                            method='caption', 
-                            align='center',
-                            stroke_color='black', 
-                            stroke_width=1 
+        box_rgba = ImageColor.getrgb(box_color)[:3] + (round(255 * box_opacity),)
+        txt_clip = TextClip(text=text, font_size=font_size, color=font_color, bg_color=box_rgba,
+                            size=(int(video_clip.w * 0.9), None),
+                            method='caption',
+                            text_align='center',
+                            stroke_color='black',
+                            stroke_width=1
                             )
 
         pos = {'bottom': ('center', 'bottom'), 'top': ('center', 'top'), 'center': ('center', 'center')}.get(position, ('center', 'bottom'))
         
-        txt_clip = txt_clip.set_position(pos).set_duration(duration)
+        txt_clip = txt_clip.with_position(pos).with_duration(duration)
         
         final_composite_clip = CompositeVideoClip([video_clip, txt_clip])
         
@@ -98,12 +100,11 @@ def add_subtitles_to_video(video_path, text, out_path, font_size=32, font_color=
 
 def create_story_video(background_video, story_text, font_size=32, font_color='white', box_color='black', box_opacity=0.6, position='bottom', tts_rate=180, tts_gender='female'):
     with tempfile.TemporaryDirectory() as tmpdir:
-        wav_path = os.path.join(tmpdir, 'story.wav')
-        # tts_rate parametresi artık tts_to_wav içinde kullanılmayacak
-        tts_to_wav(story_text, wav_path, voice_gender=tts_gender) # rate parametresi kaldırıldı
+        audio_path = os.path.join(tmpdir, 'story.mp3')  # edge_tts MP3 üretir
+        tts_to_audio(story_text, audio_path, rate=tts_rate, voice_gender=tts_gender)
         
         video_with_audio_path = os.path.join(tmpdir, 'video_with_audio.mp4')
-        add_audio_to_video(background_video, wav_path, video_with_audio_path)
+        add_audio_to_video(background_video, audio_path, video_with_audio_path)
         
         base_name = os.path.splitext(os.path.basename(background_video))[0]
         output_dir = os.path.dirname(background_video)

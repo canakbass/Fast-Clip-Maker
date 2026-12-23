@@ -1,4 +1,4 @@
-# app_gui.py dosyası
+# clipgoat_local_gui.py dosyası
 
 import tkinter as tk
 from tkinter import ttk, filedialog, scrolledtext, messagebox, colorchooser
@@ -82,7 +82,7 @@ class ClipGoatLocalGUI(tk.Tk):
         self.status_label.pack(pady=5)
         
     def select_video(self):
-        path = filedialog.askopenfilename(title="Video Seç", filetypes=[("Video Dosyaları", "*.mp4;*.mov;*.avi;*.mkv")])
+        path = filedialog.askopenfilename(title="Video Seç", filetypes=[("Video Dosyaları", ("*.mp4", "*.mov", "*.avi", "*.mkv"))])
         if path:
             self.video_path.set(path)
 
@@ -149,7 +149,9 @@ class ClipGoatLocalGUI(tk.Tk):
             for child in self.winfo_children():
                 if isinstance(child, ttk.LabelFrame) and child.cget("text") == "Ayarlar":
                     for widget in child.winfo_children():
-                        if isinstance(widget, (ttk.Entry, ttk.Spinbox, ttk.Combobox, ttk.Button)):
+                        if isinstance(widget, ttk.Combobox):
+                            widget.config(state="readonly")
+                        elif isinstance(widget, (ttk.Entry, ttk.Spinbox, ttk.Button)):
                             widget.config(state=tk.NORMAL)
 
 if __name__ == "__main__":
